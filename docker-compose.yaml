@@ -1,0 +1,19 @@
+services:
+  phy715:
+    image: majar5c/phy715
+    user: "1000:1000"
+    group_add:
+      - "1001"  # Change to whichever group that has usb access
+    environment:
+      - DISPLAY=${DISPLAY:-unix:0}
+    volumes:
+      # - ${XDG_RUNTIME_DIR}/${WAYLAND_DISPLAY}:/run/user/1000/${WAYLAND_DISPLAY}
+      # X11 Forwarding: Map the host's X11 socket
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - /dev:/dev:rw
+      - .:/workspace:rw
+    devices:
+      - /dev/input:/dev/input
+      - /dev/bus/usb:/dev/bus/usb
+    privileged: true
+    network_mode: host
