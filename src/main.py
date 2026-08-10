@@ -31,9 +31,9 @@ try:
         im_display.set_data(frame)
 
         # Restore background and blit only the image region
-        fig.canvas.restore_region(background)
-        ax.draw_artist(im_display)
-        fig.canvas.blit(ax.bbox)
+        # fig.canvas.restore_region(background)
+        # ax.draw_artist(im_display)
+        # fig.canvas.blit(ax.bbox)
 
         # Process GUI events without blocking
         fig.canvas.flush_events()
