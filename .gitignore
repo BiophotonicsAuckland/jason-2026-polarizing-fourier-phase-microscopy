@@ -221,3 +221,5 @@ __marimo__/
 
 # Arena SDK lucid camera generated files
 /persist.json
+/config.template.yaml
+/images

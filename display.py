@@ -3,7 +3,7 @@ matplotlib.use('QtAgg')
 import matplotlib.pyplot as plt
 import numpy as np
 
-from camera import LucidCamera
+from adapters.camera import LucidCamera
 
 plt.ion()
 fig, ax = plt.subplots()
@@ -16,7 +16,7 @@ im_display = ax.imshow(current_frame, cmap="gray", vmin=0, vmax=255)
 ax.set_title("Continuous Image Stream")
 
 camera = LucidCamera()
-camera.start()
+camera.open()
 
 # Prepare background for blitting
 fig.canvas.draw()
@@ -24,7 +24,7 @@ background = fig.canvas.copy_from_bbox(ax.bbox)
 
 try:
     while plt.fignum_exists(fig.number):
-        _, frame = camera.get_image()
+        _, frame = camera.get_image_data()
 
         # Update image data
         im_display.set_data(frame)

@@ -40,7 +40,6 @@ class LucidCamera:
     def __init__(self):
         devices = create_devices_with_tries()
         self.device: Device = system.select_device(devices)
-        self.image = np.zeros((1, 1))
 
         nodemap = self.device.nodemap
         nodemap.get_node("AcquisitionMode").value = "Continuous"
@@ -59,11 +58,16 @@ class LucidCamera:
         nodemap['AcquisitionFrameRateEnable'].value = True
         nodemap['AcquisitionFrameRate'].value = 40.0
 
-    def start(self):
+    def open(self):
         self.device.start_stream(self.BUFFER_COUNT)
 
-    def get_image(self):
-        buffer: _Buffer = self.device.get_buffer()
+    def get_image_data(self, timeout=2000):
+        try:
+            buffer: _Buffer = self.device.get_buffer(timeout=timeout)
+        except Exception as e:
+            print(e)
+            return None, 0
+        
         frame_id = buffer.frame_id
         raw_img = np.ctypeslib.as_array(
             buffer.pdata, (buffer.height, buffer.width*4))
@@ -79,21 +83,17 @@ class LucidCamera:
         # superpixel_2d[1::2, 0::2] = raw_img[:, 2::4]
         # superpixel_2d[1::2, 1::2] = raw_img[:, 3::4]
 
-        self.image = superpixel_2d
-
         # imgs = np.hstack([raw_img[:, i::4] for i in range(4)])
         self.device.requeue_buffer(buffer)
-        return frame_id, superpixel_2d
+        return superpixel_2d, frame_id
 
     def close(self):
         self.device.stop_stream()
-        import cv2
-        cv2.imwrite('test.tiff', self.image)
         system.destroy_device()
 
 
 if __name__ == "__main__":
     camera = LucidCamera()
-    camera.start()
-    # _, imgs = camera.get_image()
+    camera.open()
+    # _, imgs = camera.get_image_data()
     camera.close()
