@@ -69,10 +69,15 @@ class LucidCamera:
             buffer.pdata, (buffer.height, buffer.width*4))
         superpixel_2d = np.empty(
             (buffer.height * 2, buffer.width * 2), dtype=np.uint8)
-        superpixel_2d[0::2, 0::2] = raw_img[:, 0::4]
+        superpixel_2d[1::2, 1::2] = raw_img[:, 0::4]
         superpixel_2d[0::2, 1::2] = raw_img[:, 1::4]
-        superpixel_2d[1::2, 0::2] = raw_img[:, 2::4]
-        superpixel_2d[1::2, 1::2] = raw_img[:, 3::4]
+        superpixel_2d[0::2, 0::2] = raw_img[:, 2::4]
+        superpixel_2d[1::2, 0::2] = raw_img[:, 3::4]
+
+        # superpixel_2d[0::2, 0::2] = raw_img[:, 0::4]
+        # superpixel_2d[0::2, 1::2] = raw_img[:, 1::4]
+        # superpixel_2d[1::2, 0::2] = raw_img[:, 2::4]
+        # superpixel_2d[1::2, 1::2] = raw_img[:, 3::4]
 
         self.image = superpixel_2d
 
