@@ -3,7 +3,7 @@ matplotlib.use('QtAgg')
 import matplotlib.pyplot as plt
 import numpy as np
 
-from adapters.camera import LucidCamera
+from src.adapters.camera import LucidCamera
 
 plt.ion()
 fig, ax = plt.subplots()

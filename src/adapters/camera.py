@@ -44,19 +44,23 @@ class LucidCamera:
         nodemap = self.device.nodemap
         nodemap.get_node("AcquisitionMode").value = "Continuous"
         nodes = self.device.nodemap.get_node(
-            ['Width', 'Height', 'PixelFormat'])
-        # nodes['Width'].value = nodes['Width'].max
-        # nodes['Height'].value = nodes['Height'].max
-        nodes['Width'].value = 512
-        nodes['Height'].value = 512
-        nodes['PixelFormat'].value = "PolarizedAngles_0d_45d_90d_135d_Mono8"
+            ['Width', 'Height', 'OffsetX', 'OffsetY', 'PixelFormat', 'ExposureAuto', 'GainAuto', 'ExposureTime'])
+        nodes['Width'].value = 2048
+        nodes['Height'].value = 2048
+        # nodes['PixelFormat'].value = "PolarizedAngles_0d_45d_90d_135d_Mono8"
+        nodes['PixelFormat'].value = "PolarizeMono8"
 
         tl_stream_nodemap = self.device.tl_stream_nodemap
         tl_stream_nodemap["StreamBufferHandlingMode"].value = "NewestOnly"
         tl_stream_nodemap['StreamAutoNegotiatePacketSize'].value = True
         tl_stream_nodemap['StreamPacketResendEnable'].value = True
         nodemap['AcquisitionFrameRateEnable'].value = True
-        nodemap['AcquisitionFrameRate'].value = 40.0
+        nodemap['AcquisitionFrameRate'].value = 5.0
+
+        nodemap['ExposureAuto'].value = 'Off'
+        nodemap['GainAuto'].value = 'Off'
+        nodemap['ExposureTime'].value = 50000.0
+        print(nodemap['ExposureTime'].value)
 
     def open(self):
         self.device.start_stream(self.BUFFER_COUNT)
@@ -67,21 +71,18 @@ class LucidCamera:
         except Exception as e:
             print(e)
             return None, 0
-        
-        frame_id = buffer.frame_id
-        raw_img = np.ctypeslib.as_array(
-            buffer.pdata, (buffer.height, buffer.width*4))
-        superpixel_2d = np.empty(
-            (buffer.height * 2, buffer.width * 2), dtype=np.uint8)
-        superpixel_2d[1::2, 1::2] = raw_img[:, 0::4]
-        superpixel_2d[0::2, 1::2] = raw_img[:, 1::4]
-        superpixel_2d[0::2, 0::2] = raw_img[:, 2::4]
-        superpixel_2d[1::2, 0::2] = raw_img[:, 3::4]
 
-        # superpixel_2d[0::2, 0::2] = raw_img[:, 0::4]
+        frame_id = buffer.frame_id
+        superpixel_2d = np.ctypeslib.as_array(
+            buffer.pdata, (buffer.height, buffer.width))
+        # raw_img = np.ctypeslib.as_array(
+        #     buffer.pdata, (buffer.height, buffer.width*4))
+        # superpixel_2d = np.empty(
+        #     (buffer.height * 2, buffer.width * 2), dtype=np.uint8)
+        # superpixel_2d[1::2, 1::2] = raw_img[:, 0::4]
         # superpixel_2d[0::2, 1::2] = raw_img[:, 1::4]
-        # superpixel_2d[1::2, 0::2] = raw_img[:, 2::4]
-        # superpixel_2d[1::2, 1::2] = raw_img[:, 3::4]
+        # superpixel_2d[0::2, 0::2] = raw_img[:, 2::4]
+        # superpixel_2d[1::2, 0::2] = raw_img[:, 3::4]
 
         # imgs = np.hstack([raw_img[:, i::4] for i in range(4)])
         self.device.requeue_buffer(buffer)

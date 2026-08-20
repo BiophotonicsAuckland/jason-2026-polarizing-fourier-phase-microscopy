@@ -4,12 +4,13 @@ import yaml
 import os
 from pathlib import Path
 
-##TODO: A temporary hack
-PROJECT_ROOT = Path(__file__).parent.parent.resolve()
+# TODO: A temporary hack
+PROJECT_ROOT = Path(__file__).parent.parent.parent.resolve()
 WORKSPACE = PROJECT_ROOT
 CONFIG_PATH = os.path.join(WORKSPACE, "config.yaml")
 CONFIG_TEMPLATE_PATH = os.path.join(WORKSPACE, "config.template.yaml")
-    
+
+
 class CameraConfig(BaseModel):
     acquisition_frame_rate: float = Field(alias="AcquisitionFrameRate")
     exposure_time: float = Field(alias="ExposureTime")
@@ -24,7 +25,8 @@ class CameraConfig(BaseModel):
         if format in ['Mono8', 'Mono16']:
             return format
         raise ValueError("Pixel format has to be either 'Mono8' or 'Mono16'")
-    
+
+
 class ImageAcquisitionConfig(BaseModel):
     image_save_dir: Path
     camera: CameraConfig
@@ -36,6 +38,7 @@ class ImageAcquisitionConfig(BaseModel):
         p.mkdir(parents=True, exist_ok=True)
 
         return p
+
 
 class AppConfig(BaseModel):
     """Root configuration model"""
