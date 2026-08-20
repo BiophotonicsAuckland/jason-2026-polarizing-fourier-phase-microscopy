@@ -3,6 +3,7 @@ import pyfftw
 
 import os
 import pickle
+from pathlib import Path
 
 
 def normalize(img: np.ndarray, dtype=np.uint8):
@@ -51,17 +52,17 @@ def build_bicubic_kernel(n=4, a=-0.5):
     return np.outer(y_1d, x_1d)
 
 class OptimizedConvolution:
-    def __init__(self, shape, kernel, num_threads=1, simd_aligned=True, cache_dir="/workspace/.cache"):
+    def __init__(self, shape, kernel, num_threads=1, simd_aligned=True, cache_dir=Path.home()/'.phy_cache'):
         self.num_threads = num_threads
         self.simd_aligned = simd_aligned
         self.cache_dir = cache_dir
 
-        self._cache = {}
-        self.kernel = self._fft(self.pad_kernel(kernel, shape))
-
         if not os.path.exists(self.cache_dir):
             os.makedirs(self.cache_dir)
 
+        self._cache = {}
+        self.kernel = self._fft(self.pad_kernel(kernel, shape))
+        
         self._load_wisdom()
 
     def pad_kernel(self, kernel, shape):
