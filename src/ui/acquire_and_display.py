@@ -12,8 +12,8 @@ import numpy as np
 import cv2
 import pyqtgraph as pg
 
-from src.core.config import AppConfigManager
-from src.utils.image_processing import normalize
+from core.config import AppConfigManager
+from utils.image_processing import normalize
 
 
 class VideoThread(QThread):
@@ -83,39 +83,7 @@ class ImageHandlerThread(QThread):
         if mode == 1:
             self.process_fun = lambda img: img
         else:
-            def build_bicubic_kernel(n=4, a=-0.5):
-                def cubic_weight(x, a=-0.5):
-                    x = np.abs(x)
-                    if x <= 1.0:
-                        return (a + 2) * (x**3) - (a + 3) * (x**2) + 1.0
-                    elif x < 2.0:
-                        return a * (x**3) - 5 * a * (x**2) + 8 * a * x - 4 * a
-                    return 0.0
-                max_dist = n//2 - 0.5
-
-                distances_x = np.abs(
-                    np.linspace(-max_dist, max_dist, n, endpoint=True))
-                distances_y = np.abs(
-                    np.linspace(-max_dist, max_dist, n, endpoint=True))
-
-                distances_x /= len(distances_x) / 4
-                distances_y /= len(distances_y) / 4
-
-                x_1d = np.array([cubic_weight(d, a) for d in distances_x])
-                y_1d = np.array([cubic_weight(d, a) for d in distances_y])
-
-                x_1d /= np.sum(x_1d)
-                y_1d /= np.sum(y_1d)
-
-                return np.outer(y_1d, x_1d)
-
-            def phase_shift(image):
-                res = image.copy().astype(np.complex64)
-                res[0::2, 0::2] *= -1
-                res[0::2, 1::2] *= 1j
-                res[1::2, 0::2] *= -1j
-                return res
-            from src.utils.image_processing import OptimizedConvolution
+            from utils.image_processing import OptimizedConvolution, phase_shift, build_bicubic_kernel
             convolutionProcessor = OptimizedConvolution(
                 (AppConfigManager.config.image_acquisition.camera.height, AppConfigManager.config.image_acquisition.camera.width), build_bicubic_kernel(8))
             self.process_fun = lambda img: np.angle(
@@ -283,7 +251,7 @@ class App(QWidget):
 
 
 if __name__ == "__main__":
-    from src.adapters.camera import LucidCamera
+    from adapters.camera import LucidCamera
 
     app = QApplication(sys.argv)
     a = App(LucidCamera())

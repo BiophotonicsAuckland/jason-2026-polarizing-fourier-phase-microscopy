@@ -16,6 +16,40 @@ def normalize(img: np.ndarray, dtype=np.uint8):
     return res.astype(dtype)
 
 
+def phase_shift(image):
+    res = image.copy().astype(np.complex64)
+    res[0::2, 0::2] *= -1
+    res[0::2, 1::2] *= 1j
+    res[1::2, 0::2] *= -1j
+    return res
+
+def build_bicubic_kernel(n=4, a=-0.5):
+    def cubic_weight(x, a=-0.5):
+        x = np.abs(x)
+        if x <= 1.0:
+            return (a + 2) * (x**3) - (a + 3) * (x**2) + 1.0
+        elif x < 2.0:
+            return a * (x**3) - 5 * a * (x**2) + 8 * a * x - 4 * a
+        return 0.0
+    
+    max_dist = n//2 - 0.5
+
+    distances_x = np.abs(
+        np.linspace(-max_dist, max_dist, n, endpoint=True))
+    distances_y = np.abs(
+        np.linspace(-max_dist, max_dist, n, endpoint=True))
+
+    distances_x /= len(distances_x) / 4
+    distances_y /= len(distances_y) / 4
+
+    x_1d = np.array([cubic_weight(d, a) for d in distances_x])
+    y_1d = np.array([cubic_weight(d, a) for d in distances_y])
+
+    x_1d /= np.sum(x_1d)
+    y_1d /= np.sum(y_1d)
+
+    return np.outer(y_1d, x_1d)
+
 class OptimizedConvolution:
     def __init__(self, shape, kernel, num_threads=1, simd_aligned=True, cache_dir="/workspace/.cache"):
         self.num_threads = num_threads

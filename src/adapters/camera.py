@@ -6,7 +6,7 @@ import numpy as np
 
 import time
 
-from src.core.config import AppConfigManager
+from core.config import AppConfigManager
 
 
 def create_devices_with_tries(try_count=3, try_interval=2):
