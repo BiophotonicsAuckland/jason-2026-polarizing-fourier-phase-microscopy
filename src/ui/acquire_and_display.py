@@ -85,7 +85,7 @@ class ImageHandlerThread(QThread):
         else:
             from utils.image_processing import OptimizedConvolution, phase_shift, build_bicubic_kernel
             convolutionProcessor = OptimizedConvolution(
-                (AppConfigManager.config.image_acquisition.camera.height, AppConfigManager.config.image_acquisition.camera.width), build_bicubic_kernel(8))
+                (AppConfigManager.config.image_acquisition.camera.height, AppConfigManager.config.image_acquisition.camera.width), build_bicubic_kernel(6))
             self.process_fun = lambda img: np.angle(
                 convolutionProcessor(phase_shift(img)))
 
@@ -170,7 +170,7 @@ class ImageCanvas(pg.PlotWidget):
                 return
             nrows, ncols = image.shape
             if 0 <= x < ncols and 0 <= y < nrows:
-                self.hover_signal.emit(x, y, image[y, x])
+                self.hover_signal.emit(x, y, image[x, y])
             else:
                 self.hover_signal.emit(-1, -1, 0)
 
