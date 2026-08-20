@@ -2,10 +2,11 @@ from arena_api.system import system
 from arena_api._device import Device
 from arena_api.buffer import _Buffer
 from arena_api.enums import PixelFormat
+import numpy as np
 
 import time
 
-import numpy as np
+from src.core.config import AppConfigManager
 
 
 def create_devices_with_tries(try_count=3, try_interval=2):
@@ -44,23 +45,37 @@ class LucidCamera:
         nodemap = self.device.nodemap
         nodemap.get_node("AcquisitionMode").value = "Continuous"
         nodes = self.device.nodemap.get_node(
-            ['Width', 'Height', 'OffsetX', 'OffsetY', 'PixelFormat', 'ExposureAuto', 'GainAuto', 'ExposureTime'])
-        nodes['Width'].value = 2048
-        nodes['Height'].value = 2048
-        # nodes['PixelFormat'].value = "PolarizedAngles_0d_45d_90d_135d_Mono8"
-        nodes['PixelFormat'].value = "PolarizeMono8"
+            ['OffsetX', 'OffsetY', 'ExposureAuto', 'GainAuto'])
+
+        nodemap['ExposureAuto'].value = 'Off'
+        nodemap['GainAuto'].value = 'Off'
+        nodes['OffsetX'].value = 0
+        nodes['OffsetY'].value = 0
 
         tl_stream_nodemap = self.device.tl_stream_nodemap
         tl_stream_nodemap["StreamBufferHandlingMode"].value = "NewestOnly"
         tl_stream_nodemap['StreamAutoNegotiatePacketSize'].value = True
         tl_stream_nodemap['StreamPacketResendEnable'].value = True
-        nodemap['AcquisitionFrameRateEnable'].value = True
-        nodemap['AcquisitionFrameRate'].value = 5.0
 
-        nodemap['ExposureAuto'].value = 'Off'
-        nodemap['GainAuto'].value = 'Off'
-        nodemap['ExposureTime'].value = 50000.0
-        print(nodemap['ExposureTime'].value)
+        self.configure()
+
+    def configure(self):
+        camera_config = AppConfigManager.config.image_acquisition.camera
+
+        nodemap = self.device.nodemap
+        nodes = nodemap.get_node(
+            ['Width', 'Height', 'OffsetX', 'OffsetY', 'PixelFormat', 'ExposureTime'])
+
+        nodes['Width'].value = camera_config.width
+        nodes['Height'].value = camera_config.height
+        nodes['OffsetX'].value = camera_config.offset_x
+        nodes['OffsetY'].value = camera_config.offset_y
+
+        # nodes['PixelFormat'].value = "PolarizedAngles_0d_45d_90d_135d_Mono8"
+        nodes['PixelFormat'].value = f"Polarize{camera_config.pixel_format}"
+        nodemap['AcquisitionFrameRateEnable'].value = True
+        nodemap['AcquisitionFrameRate'].value = camera_config.acquisition_frame_rate
+        nodemap['ExposureTime'].value = camera_config.exposure_time
 
     def open(self):
         self.device.start_stream(self.BUFFER_COUNT)
