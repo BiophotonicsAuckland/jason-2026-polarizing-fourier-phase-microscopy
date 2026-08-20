@@ -21,14 +21,6 @@ RUN apt-get install -y \
 
 RUN cd opt/ArenaSDK_Linux_x64/ && sh Arena_SDK_Linux_x64.conf
 
-RUN python3 -m venv /opt/venv \
-    && . /opt/venv/bin/activate \
-    && pip install \
-    matplotlib \
-    pyqt6 \
-    /tmp/lib/arena_api-2.9.5-py3-none-any.whl
-# RUN python3 -m pip install /tmp/lib/arena_api-2.9.5-py3-none-any.whl
-
 RUN apt install -y \
     libgl1 \
     libegl1 \
@@ -44,6 +36,18 @@ RUN apt install -y \
     libxcb-shape0 \
     libxcb-xinerama0 \
     libxcb-xfixes0
+
+RUN python3 -m venv /opt/venv \
+    && . /opt/venv/bin/activate \
+    && pip install \
+    matplotlib \
+    pydantic \
+    pyyaml \
+    pyfftw \
+    pyqt6 \
+    pyqtgraph \
+    opencv-python-headless \
+    /tmp/lib/arena_api-2.9.5-py3-none-any.whl
 
 ARG USERNAME=ws
 ARG USER_UID=1000
@@ -70,4 +74,3 @@ RUN groupadd --gid $USER_GID $USERNAME \
 # # CMD ["/bin/sh", "-c"]
 USER $USERNAME
 SHELL ["/bin/bash", "-c"]
-
