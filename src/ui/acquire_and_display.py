@@ -13,7 +13,7 @@ import cv2
 import pyqtgraph as pg
 
 from core.config import AppConfigManager
-from utils.image_processing import normalize
+from utils.image_processing import normalize, OptimizedConvolution, phase_shift, build_bicubic_kernel
 
 
 class VideoThread(QThread):
@@ -56,6 +56,8 @@ class ImageHandlerThread(QThread):
         self.output_image_queue = queue.Queue(1)
         self.process_fun = lambda img: img
         self.processors = {}
+        self.processors['convolution_processor'] = OptimizedConvolution(
+            (AppConfigManager.config.image_acquisition.camera.height, AppConfigManager.config.image_acquisition.camera.width), build_bicubic_kernel(6))
 
     def run(self):
         while self._run_flag:
@@ -79,15 +81,16 @@ class ImageHandlerThread(QThread):
             self.change_pixmap_signal.emit(img, hist)
 
     def trigger_display_processing(self, mode: int):
-
-        if mode == 1:
-            self.process_fun = lambda img: img
-        else:
-            from utils.image_processing import OptimizedConvolution, phase_shift, build_bicubic_kernel
-            convolutionProcessor = OptimizedConvolution(
-                (AppConfigManager.config.image_acquisition.camera.height, AppConfigManager.config.image_acquisition.camera.width), build_bicubic_kernel(6))
-            self.process_fun = lambda img: np.angle(
-                convolutionProcessor(phase_shift(img)))
+        match mode:
+            case 1:
+                self.process_fun = lambda img: img
+            case 2:
+                self.process_fun = lambda img: self.processors['convolution_processor'](phase_shift(img)).real
+            case 3:
+                self.process_fun = lambda img: self.processors['convolution_processor'](phase_shift(img)).imag
+            case 4:
+                self.process_fun = lambda img: np.angle(
+                    self.processors['convolution_processor'](phase_shift(img)))
 
 
 class CaptureThread(QThread):
@@ -233,6 +236,10 @@ class App(QWidget):
             self.image_handler_thread.trigger_display_processing(1)
         elif event.key() == Qt.Key.Key_2:
             self.image_handler_thread.trigger_display_processing(2)
+        elif event.key() == Qt.Key.Key_3:
+            self.image_handler_thread.trigger_display_processing(3)
+        elif event.key() == Qt.Key.Key_4:
+            self.image_handler_thread.trigger_display_processing(4)
         else:
             pass
 
