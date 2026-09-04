@@ -65,13 +65,16 @@ class ImageHandlerThread(QThread):
                 continue
 
             img = self.process_fun(img)
-            INNER_RANGE = (1165, 990), (1185, 1010)
+            INNER_RANGE = (1155, 990), (1175, 1010)
             OUTER_RANGE = (1300, 850), (1400, 1250)
 
             inner_mean = img[INNER_RANGE[0][1]:INNER_RANGE[1][1], INNER_RANGE[0][0]:INNER_RANGE[1][0]].mean()
             outer_mean = img[OUTER_RANGE[0][1]:OUTER_RANGE[1][1], OUTER_RANGE[0][0]:OUTER_RANGE[1][0]].mean()
-            print(f"Diff: {(outer_mean-inner_mean)/256*180}")
+            print(f"Mean: {inner_mean/256*180:.2f}| {outer_mean/256*180:.2f}")
+            print(f"Diff: {(outer_mean-inner_mean)/256*180:.2f}")
 
+            cv2.rectangle(img, *INNER_RANGE, (255,0,0), 1)
+            cv2.rectangle(img, *OUTER_RANGE, (255,0,0), 1)
             if self.output_image_queue.empty():
                 self.output_image_queue.put(img)
 
