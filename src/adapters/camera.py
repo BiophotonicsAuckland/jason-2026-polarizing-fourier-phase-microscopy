@@ -72,7 +72,8 @@ class LucidCamera:
         nodes['OffsetY'].value = camera_config.offset_y
 
         # nodes['PixelFormat'].value = "PolarizedAngles_0d_45d_90d_135d_Mono8"
-        nodes['PixelFormat'].value = f"Polarize{camera_config.pixel_format}"
+        # nodes['PixelFormat'].value = f"Polarize{camera_config.pixel_format}"
+        nodes['PixelFormat'].value = f"PolarizedAolp_{camera_config.pixel_format}"
         nodemap['AcquisitionFrameRateEnable'].value = True
         nodemap['AcquisitionFrameRate'].value = camera_config.acquisition_frame_rate
         nodemap['ExposureTime'].value = camera_config.exposure_time

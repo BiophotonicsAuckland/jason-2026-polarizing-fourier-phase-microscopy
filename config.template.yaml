@@ -3,9 +3,9 @@ image_acquisition:
   image_save_dir: 'images'
   camera:
     AcquisitionFrameRate: 10
-    ExposureTime: 50000
-    OffsetX: 512
-    OffsetY: 512
-    Width: 1024
-    Height: 1024
+    ExposureTime: 200
+    OffsetX: 0
+    OffsetY: 0
+    Width: 2448
+    Height: 2048
     PixelFormat: 'Mono8'

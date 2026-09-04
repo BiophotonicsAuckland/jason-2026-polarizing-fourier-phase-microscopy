@@ -65,6 +65,12 @@ class ImageHandlerThread(QThread):
                 continue
 
             img = self.process_fun(img)
+            INNER_RANGE = (1165, 990), (1185, 1010)
+            OUTER_RANGE = (1300, 850), (1400, 1250)
+
+            inner_mean = img[INNER_RANGE[0][1]:INNER_RANGE[1][1], INNER_RANGE[0][0]:INNER_RANGE[1][0]].mean()
+            outer_mean = img[OUTER_RANGE[0][1]:OUTER_RANGE[1][1], OUTER_RANGE[0][0]:OUTER_RANGE[1][0]].mean()
+            print(f"Diff: {(outer_mean-inner_mean)/256*180}")
 
             if self.output_image_queue.empty():
                 self.output_image_queue.put(img)
@@ -79,15 +85,15 @@ class ImageHandlerThread(QThread):
             self.change_pixmap_signal.emit(img, hist)
 
     def trigger_display_processing(self, mode: int):
-
-        if mode == 1:
-            self.process_fun = lambda img: img
-        else:
-            from utils.image_processing import OptimizedConvolution, phase_shift, build_bicubic_kernel
-            convolutionProcessor = OptimizedConvolution(
-                (AppConfigManager.config.image_acquisition.camera.height, AppConfigManager.config.image_acquisition.camera.width), build_bicubic_kernel(6))
-            self.process_fun = lambda img: np.angle(
-                convolutionProcessor(phase_shift(img)))
+        self.process_fun = lambda img: img
+        # if mode == 1:
+        #     self.process_fun = lambda img: img
+        # else:
+        #     from utils.image_processing import OptimizedConvolution, phase_shift, build_bicubic_kernel
+        #     convolutionProcessor = OptimizedConvolution(
+        #         (AppConfigManager.config.image_acquisition.camera.height, AppConfigManager.config.image_acquisition.camera.width), build_bicubic_kernel(6))
+        #     self.process_fun = lambda img: np.angle(
+        #         convolutionProcessor(phase_shift(img)))
 
 
 class CaptureThread(QThread):
