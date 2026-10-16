@@ -83,14 +83,19 @@ class ImageHandlerThread(QThread):
     def trigger_display_processing(self, mode: int):
         match mode:
             case 1:
-                self.process_fun = lambda img: img
+                self.process_fun = lambda img: img[4:-4, 4:-4]
             case 2:
-                self.process_fun = lambda img: self.processors['convolution_processor'](phase_shift(img)).real
+                self.process_fun = lambda img: self.processors['convolution_processor'](
+                    phase_shift(img)).real[4:-4, 4:-4]
             case 3:
-                self.process_fun = lambda img: self.processors['convolution_processor'](phase_shift(img)).imag
+                self.process_fun = lambda img: self.processors['convolution_processor'](
+                    phase_shift(img)).imag[4:-4, 4:-4]
             case 4:
                 self.process_fun = lambda img: np.angle(
-                    self.processors['convolution_processor'](phase_shift(img)))
+                    self.processors['convolution_processor'](phase_shift(img)))[4:-4, 4:-4]
+            case 5:
+                self.process_fun = lambda img: np.abs(
+                    self.processors['convolution_processor'](phase_shift(img)))[4:-4, 4:-4]
 
 
 class CaptureThread(QThread):
@@ -115,6 +120,43 @@ class CaptureThread(QThread):
             print(f'Image saved: {working_dir/f"{timestamp}.tiff"}')
         except queue.Empty:
             pass
+
+
+class RecordThread(QThread):
+    def __init__(self, image_handler_thread: ImageHandlerThread):
+        super().__init__()
+        self.image_handler_thread = image_handler_thread
+        self.is_recording = False
+        self._remaining_frame_number = 3600 * 100
+
+    def run(self):
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+        working_dir = AppConfigManager.config.image_acquisition.image_save_dir
+        os.makedirs(working_dir, exist_ok=True)
+        frame_width = AppConfigManager.config.image_acquisition.camera.width-8
+        frame_height = AppConfigManager.config.image_acquisition.camera.height-8
+        fps = AppConfigManager.config.image_acquisition.camera.acquisition_frame_rate/2
+
+        fourcc = cv2.VideoWriter_fourcc(*'XVID')
+        out = cv2.VideoWriter(
+            working_dir/f"{timestamp}.avi", fourcc, fps, (frame_width, frame_height), isColor=False)
+        # clear stale image
+        img = self.image_handler_thread.output_image_queue.get(timeout=1)
+        self.is_recording = True
+        print(f'Video recording...')
+
+        try:
+            while self._remaining_frame_number >= 0 and self.is_recording:
+                self._remaining_frame_number -= 1
+
+                img = self.image_handler_thread.output_image_queue.get(
+                    timeout=1)
+                if img.dtype not in [np.uint8]:
+                    img = normalize(img, np.uint8)
+                out.write(img)
+        except queue.Empty:
+            out.release()
+        print(f'Video saved: {working_dir/f"{timestamp}.avi"}')
 
 
 class HistogramCanvas(pg.PlotWidget):
@@ -232,6 +274,12 @@ class App(QWidget):
         if event.key() == Qt.Key.Key_P:
             self.thread = CaptureThread(self.image_handler_thread)
             self.thread.start()
+        if event.key() == Qt.Key.Key_V:
+            if isinstance(self.thread, RecordThread) and self.thread.is_recording:
+                self.thread.is_recording = False
+            else:
+                self.thread = RecordThread(self.image_handler_thread)
+                self.thread.start()
         elif event.key() == Qt.Key.Key_1:
             self.image_handler_thread.trigger_display_processing(1)
         elif event.key() == Qt.Key.Key_2:
@@ -240,6 +288,8 @@ class App(QWidget):
             self.image_handler_thread.trigger_display_processing(3)
         elif event.key() == Qt.Key.Key_4:
             self.image_handler_thread.trigger_display_processing(4)
+        elif event.key() == Qt.Key.Key_5:
+            self.image_handler_thread.trigger_display_processing(5)
         else:
             pass
 
