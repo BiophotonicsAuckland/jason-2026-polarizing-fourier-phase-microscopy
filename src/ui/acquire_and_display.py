@@ -59,7 +59,7 @@ class ImageHandlerThread(QThread):
         self.processors = {}
         self.processors['convolution_processor'] = OptimizedConvolution(
             (AppConfigManager.config.image_acquisition.camera.height, AppConfigManager.config.image_acquisition.camera.width), build_bicubic_kernel(4))
-        self.processors['gamma'] = cv2.imread(AppConfigManager.config.image_acquisition.image_save_dir / 'gamma.tiff', cv2.IMREAD_UNCHANGED)[500:1524,300:1324]
+        self.processors['gamma'] = cv2.imread(AppConfigManager.config.image_acquisition.image_save_dir / 'gamma.tiff', cv2.IMREAD_UNCHANGED)
 
     def run(self):
         while self._run_flag:
@@ -85,23 +85,23 @@ class ImageHandlerThread(QThread):
     def trigger_display_processing(self, mode: int):
         match mode:
             case 1:
-                self.process_fun = lambda img: img[4:-4, 4:-4]
+                self.process_fun = lambda img: img
                 self.mode_change_signal.emit('Bright Field')
             case 2:
                 self.process_fun = lambda img: self.processors['convolution_processor'](
-                    phase_shift(img)).real[4:-4, 4:-4]
+                    phase_shift(img)).real
                 self.mode_change_signal.emit('Real z')
             case 3:
                 self.process_fun = lambda img: self.processors['convolution_processor'](
-                    phase_shift(img)).imag[4:-4, 4:-4]
+                    phase_shift(img)).imag
                 self.mode_change_signal.emit('Imag z')
             case 4:
                 self.process_fun = lambda img: np.angle(
-                    self.processors['convolution_processor'](phase_shift(img)))[4:-4, 4:-4]
+                    self.processors['convolution_processor'](phase_shift(img)))
                 self.mode_change_signal.emit('Delta phi')
             case 5:
                 self.process_fun = lambda img: np.abs(
-                    self.processors['convolution_processor'](phase_shift(img)))[4:-4, 4:-4]
+                    self.processors['convolution_processor'](phase_shift(img)))
                 self.mode_change_signal.emit('Abs z')
             case 6:
                 self.process_fun = lambda img: self.processors['convolution_processor'](img).real.astype(np.uint8)
