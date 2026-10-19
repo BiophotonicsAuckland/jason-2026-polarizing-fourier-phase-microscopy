@@ -48,6 +48,7 @@ class VideoThread(QThread):
 
 class ImageHandlerThread(QThread):
     change_pixmap_signal = pyqtSignal(np.ndarray, np.ndarray)
+    mode_change_signal = pyqtSignal(str)
 
     def __init__(self, image_queue: Queue[np.ndarray]):
         super().__init__()
@@ -57,7 +58,8 @@ class ImageHandlerThread(QThread):
         self.process_fun = lambda img: img
         self.processors = {}
         self.processors['convolution_processor'] = OptimizedConvolution(
-            (AppConfigManager.config.image_acquisition.camera.height, AppConfigManager.config.image_acquisition.camera.width), build_bicubic_kernel(6))
+            (AppConfigManager.config.image_acquisition.camera.height, AppConfigManager.config.image_acquisition.camera.width), build_bicubic_kernel(4))
+        self.processors['gamma'] = cv2.imread(AppConfigManager.config.image_acquisition.image_save_dir / 'gamma.tiff', cv2.IMREAD_UNCHANGED)[500:1524,300:1324]
 
     def run(self):
         while self._run_flag:
@@ -84,18 +86,67 @@ class ImageHandlerThread(QThread):
         match mode:
             case 1:
                 self.process_fun = lambda img: img[4:-4, 4:-4]
+                self.mode_change_signal.emit('Bright Field')
             case 2:
                 self.process_fun = lambda img: self.processors['convolution_processor'](
                     phase_shift(img)).real[4:-4, 4:-4]
+                self.mode_change_signal.emit('Real z')
             case 3:
                 self.process_fun = lambda img: self.processors['convolution_processor'](
                     phase_shift(img)).imag[4:-4, 4:-4]
+                self.mode_change_signal.emit('Imag z')
             case 4:
                 self.process_fun = lambda img: np.angle(
                     self.processors['convolution_processor'](phase_shift(img)))[4:-4, 4:-4]
+                self.mode_change_signal.emit('Delta phi')
             case 5:
                 self.process_fun = lambda img: np.abs(
                     self.processors['convolution_processor'](phase_shift(img)))[4:-4, 4:-4]
+                self.mode_change_signal.emit('Abs z')
+            case 6:
+                self.process_fun = lambda img: self.processors['convolution_processor'](img).real.astype(np.uint8)
+                self.mode_change_signal.emit('Intensity sum')
+            case 7:
+                if self.processors['gamma'] is not None:
+                    def processing(img):
+                        img = self.processors['convolution_processor'](phase_shift(img))
+                        beta = np.abs(img)/self.processors['gamma']/4
+                        delta_phi = np.angle(img)
+
+                        return np.atan(np.sin(delta_phi)*beta / (1+np.cos(delta_phi)*beta))
+                    self.process_fun = processing
+                    self.mode_change_signal.emit('Object phase')
+                else:
+                    print('Gamma not found!')
+                    self.trigger_display_processing(self, 1)
+                    self.mode_change_signal.emit('Error. Switching to bright field')
+            case 8:
+                if self.processors['gamma'] is not None:
+                    def processing(img):
+                        img = self.processors['convolution_processor'](phase_shift(img))
+                        beta = np.abs(img)/self.processors['gamma']/4
+                        # delta_phi = np.angle(img)
+
+                        # return np.atan(np.sin(delta_phi)*beta / (1+np.cos(delta_phi)*beta))
+                        return np.atan(img.imag/self.processors['gamma']/(1+img.real/self.processors['gamma']))
+                    self.process_fun = processing
+                    self.mode_change_signal.emit('Object phase (simplified)')
+                else:
+                    print('Gamma not found!')
+                    self.trigger_display_processing(self, 1)
+                    self.mode_change_signal.emit('Error. Switching to bright field')
+            case 9:
+                if self.processors['gamma'] is not None:
+                    def processing(img):
+                        img = self.processors['convolution_processor'](phase_shift(img))
+                        beta = np.abs(img)/self.processors['gamma']/4
+                        return beta
+                    self.process_fun = processing
+                    self.mode_change_signal.emit('beta')
+                else:
+                    print('Gamma not found!')
+                    self.trigger_display_processing(self, 1)
+                    self.mode_change_signal.emit('Error. Switching to bright field')
 
 
 class CaptureThread(QThread):
@@ -229,6 +280,7 @@ class App(QWidget):
         self.hist_canvas = HistogramCanvas(self)
         self.capture_btn = QPushButton("Capture")
         self.config_btn = QPushButton("Reload configuration")
+        self.mode_label = QLabel("Brightfield")
         self.info_label = QLabel("Hover over the image")
 
         self.image_canvas.hover_signal.connect(self.update_info_label)
@@ -237,6 +289,7 @@ class App(QWidget):
         self.video_thread = VideoThread(camera_impl)
         self.image_handler_thread = ImageHandlerThread(
             self.video_thread.get_image_queue())
+        self.image_handler_thread.mode_change_signal.connect(self.update_mode_label)
         self.image_handler_thread.change_pixmap_signal.connect(
             self.update_image)
         self.video_thread.error_signal.connect(self.close)
@@ -254,7 +307,7 @@ class App(QWidget):
         menu_layout.setSpacing(10)
         menu_layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(container)
-
+        menu_layout.addWidget(self.mode_label)
         menu_layout.addStretch(1)
         menu_layout.addWidget(self.hist_canvas, stretch=4)
         menu_layout.addWidget(self.capture_btn)
@@ -290,6 +343,14 @@ class App(QWidget):
             self.image_handler_thread.trigger_display_processing(4)
         elif event.key() == Qt.Key.Key_5:
             self.image_handler_thread.trigger_display_processing(5)
+        elif event.key() == Qt.Key.Key_6:
+            self.image_handler_thread.trigger_display_processing(6)
+        elif event.key() == Qt.Key.Key_7:
+            self.image_handler_thread.trigger_display_processing(7)
+        elif event.key() == Qt.Key.Key_8:
+            self.image_handler_thread.trigger_display_processing(8)
+        elif event.key() == Qt.Key.Key_9:
+            self.image_handler_thread.trigger_display_processing(9)
         else:
             pass
 
@@ -300,6 +361,9 @@ class App(QWidget):
 
     def update_info_label(self, x, y, value):
         self.info_label.setText(f'({x}, {y})| {value:2f}')
+
+    def update_mode_label(self, value):
+            self.mode_label.setText(value)
 
     def closeEvent(self, event):
         self.video_thread.stop()
