@@ -1,0 +1,8 @@
+numpy
+pyfftw
+PyQt6
+pyqtgraph
+opencv-python-headless
+pydantic
+PyYAML
+./arena_api-2.9.5-py3-none-any.whl
